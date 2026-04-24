@@ -41,20 +41,30 @@ function normalizeChapterHtml(html: string) {
       .replace(/<\/(div|p|h1|h2|h3|h4|h5|h6|li|section|article|tr)>/gi, '\n')
       .replace(/<[^>]+>/g, ' ')
       .replace(/\r/g, ' ')
-      .replace(/\s+:\s+/g, ':')
-      .replace(/[ \t]+/g, ' ')
-      .replace(/\n\s+/g, '\n')
-      .replace(/\n{2,}/g, '\n')
-      .trim()
-  );
+  )
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+:\s+/g, ':')
+    .replace(/\s+\./g, '.')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s+/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+}
+
+function buildVerseMarkerPattern(definition: VerseDefinition, verseNumber: number) {
+  const book = escapeRegExp(definition.bookLabel);
+  const chapter = escapeRegExp(String(definition.chapter));
+  const verse = escapeRegExp(String(verseNumber));
+
+  return `${book}\\s*${chapter}\\s*:?\\s*${verse}`;
 }
 
 function extractVerseText(chapterText: string, definition: VerseDefinition) {
-  const currentMarker = `${definition.bookLabel} ${definition.chapter}:${definition.verse}`;
-  const nextMarker = `${definition.bookLabel} ${definition.chapter}:${definition.verse + 1}`;
+  const currentMarker = buildVerseMarkerPattern(definition, definition.verse);
+  const nextMarker = buildVerseMarkerPattern(definition, definition.verse + 1);
 
   const markerPattern = new RegExp(
-    `${escapeRegExp(currentMarker)}\\s+([\\s\\S]*?)(?=${escapeRegExp(nextMarker)}\\s+|‹|«|Recovery Version Website|©)`,
+    `${currentMarker}\\s+([\\s\\S]*?)(?=${nextMarker}\\s+|‹|«|Recovery Version Website|©)`,
     'i'
   );
 
@@ -64,7 +74,7 @@ function extractVerseText(chapterText: string, definition: VerseDefinition) {
   }
 
   const fallbackPattern = new RegExp(
-    `${definition.chapter}:${definition.verse}\\s+([\\s\\S]*?)(?=${definition.chapter}:${definition.verse + 1}\\s+|‹|«|Recovery Version Website|©)`,
+    `${definition.chapter}\\s*:\\s*${definition.verse}\\s+([\\s\\S]*?)(?=${definition.chapter}\\s*:\\s*${definition.verse + 1}\\s+|‹|«|Recovery Version Website|©)`,
     'i'
   );
 
